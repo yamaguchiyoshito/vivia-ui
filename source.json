@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0",
+  "designSystem": {
+    "repository": "yamaguchiyoshito/vivia-design-system",
+    "version": "0.26.0",
+    "commit": "365191509b722c933cf92eeb88f39dc805ffa4ad",
+    "asset": "vds.css",
+    "sha256": "41d7839fe9ea831693e4e5dbb3118ecf894bfa05698617563618d7ddbf92bd51"
+  },
+  "compatibility": {
+    "repository": "yamaguchiyoshito/vivia-reader",
+    "commit": "40feea4a030ff4900ac0cfc0f780475a6675e9e2",
+    "file": "apps/reader/src/styles/interface.css",
+    "variables": 44,
+    "sha256": "9ea41b0e3a7eca4f9720f5bb2eef11110aa85cf9ee4d567f02bb7893c7e05a8b"
+  }
+}

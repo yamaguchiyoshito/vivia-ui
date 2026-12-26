@@ -1,0 +1,63 @@
+name: Verify and distribute interface CSS
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - source.json
+      - vendor/vds.css
+      - packages/tokens/**
+      - build*.mjs
+      - .github/workflows/distribute.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node build.mjs --check
+          node --test build.test.mjs
+          (cd packages/tokens && sha256sum -c SHA256SUMS)
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: vivia-ui-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify upstream and publish only unused versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version source.json)
+          ds=$(jq -r .designSystem.version source.json)
+          base=$(jq -r .compatibility.commit source.json)
+          gh release download "v$ds" -R yamaguchiyoshito/vivia-design-system -p vds.css -D "$RUNNER_TEMP"
+          cmp vendor/vds.css "$RUNNER_TEMP/vds.css"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/yamaguchiyoshito/vivia-reader/$base/apps/reader/src/styles/interface.css" -o "$RUNNER_TEMP/reader.css"
+          cmp packages/tokens/interface.css "$RUNNER_TEMP/reader.css"
+          assets=(interface.css manifest.json SHA256SUMS)
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            gh release create "v$version" packages/tokens/{interface.css,manifest.json,SHA256SUMS} \
+              --target "$GITHUB_SHA" --title "vivia-ui $version" \
+              --notes "Reader-compatible CSS. Design System v$ds. See manifest.json for provenance and SHA256SUMS for verification."
+          fi
+          gh release download "v$version" -D "$RUNNER_TEMP/check"
+          for asset in "${assets[@]}"; do
+            cmp "packages/tokens/$asset" "$RUNNER_TEMP/check/$asset"
+          done
