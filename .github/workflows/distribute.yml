@@ -1,4 +1,4 @@
-name: Verify and distribute interface CSS
+name: Verify and distribute CSS and runtime
 on:
   pull_request:
   push:
@@ -6,7 +6,10 @@ on:
     paths:
       - source.json
       - vendor/vds.css
-      - packages/tokens/**
+      - packages/**
+      - runtime.json
+      - package.json
+      - .gitattributes
       - build*.mjs
       - .github/workflows/distribute.yml
   workflow_dispatch:
@@ -24,8 +27,9 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node build.mjs --check
-          node --test build.test.mjs
+          npm test
+          node build-runtime.mjs --pack "$RUNNER_TEMP/bundle"
+          (cd "$RUNNER_TEMP/bundle" && sha256sum -c SHA256SUMS)
           (cd packages/tokens && sha256sum -c SHA256SUMS)
   publish:
     needs: verify
@@ -39,6 +43,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Verify upstream and publish only unused versions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,13 +58,22 @@ jobs:
           cmp vendor/vds.css "$RUNNER_TEMP/vds.css"
           curl -fsSL --retry 3 "https://raw.githubusercontent.com/yamaguchiyoshito/vivia-reader/$base/apps/reader/src/styles/interface.css" -o "$RUNNER_TEMP/reader.css"
           cmp packages/tokens/interface.css "$RUNNER_TEMP/reader.css"
-          assets=(interface.css manifest.json SHA256SUMS)
+          reader=$(jq -r .reader runtime.json)
+          url="https://raw.githubusercontent.com/yamaguchiyoshito/vivia-reader/$reader/apps/reader/src/runtime"
+          curl -fsSL --retry 3 "$url/animation/frames.js" -o "$RUNNER_TEMP/frames.js"
+          curl -fsSL --retry 3 "$url/fullscreen/index.js" -o "$RUNNER_TEMP/fullscreen.js"
+          curl -fsSL --retry 3 "$url/animation/ambient.js" -o "$RUNNER_TEMP/ambient.js"
+          sed -n '85,98p' "$RUNNER_TEMP/ambient.js" > "$RUNNER_TEMP/ambient-clock.js"
+          bundle="$RUNNER_TEMP/bundle"
+          node build-runtime.mjs --pack "$bundle"
+          for asset in ambient-clock.js frames.js fullscreen.js; do
+            cmp "$bundle/$asset" "$RUNNER_TEMP/$asset"
+          done
           if ! gh release view "v$version" >/dev/null 2>&1; then
-            gh release create "v$version" packages/tokens/{interface.css,manifest.json,SHA256SUMS} \
+            gh release create "v$version" "$bundle"/* \
               --target "$GITHUB_SHA" --title "vivia-ui $version" \
-              --notes "Reader-compatible CSS. Design System v$ds. See manifest.json for provenance and SHA256SUMS for verification."
+              --notes "Reader-compatible CSS and native ESM: ambient clock, frame scheduler and fullscreen. Design System v$ds. See manifest.json, runtime.json and SHA256SUMS."
           fi
           gh release download "v$version" -D "$RUNNER_TEMP/check"
-          for asset in "${assets[@]}"; do
-            cmp "packages/tokens/$asset" "$RUNNER_TEMP/check/$asset"
-          done
+          diff -r "$bundle" "$RUNNER_TEMP/check"
+          (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS)

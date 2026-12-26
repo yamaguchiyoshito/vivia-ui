@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "name": "vivia-ui",
+  "version": "0.2.0",
+  "reader": "847009dacf6ce0f6b62d91cb88ee396e2aa33dd6",
+  "assets": {
+    "ambient-clock.js": {
+      "path": "packages/motion/ambient-clock.js",
+      "bytes": 442,
+      "sha256": "5bd8b3cd2f4bff6d098632fe19b507811c092e683beb43b8ced1fc769b5a6885"
+    },
+    "frames.js": {
+      "path": "packages/motion/frames.js",
+      "bytes": 4851,
+      "sha256": "887c85407b6639f69b0c25a9863b751d291c48d27a4a3b603193a8776d4ed39b"
+    },
+    "fullscreen.js": {
+      "path": "packages/primitives/fullscreen.js",
+      "bytes": 2873,
+      "sha256": "f7da3801853e713a842a2d3448bfe505973ce6583d73880008bf978314084414"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "vivia-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node build.mjs --check && node build-runtime.mjs --check && node --test build.test.mjs packages/motion/tests/*.test.mjs packages/primitives/tests/*.test.mjs"
+  }
+}
