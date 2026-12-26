@@ -1,4 +1,4 @@
-name: Verify and distribute CSS and runtime
+name: Verify and distribute CSS, runtime and controls
 on:
   pull_request:
   push:
@@ -8,6 +8,10 @@ on:
       - vendor/vds.css
       - packages/**
       - runtime.json
+      - controls.json
+      - examples/controls.html
+      - scripts/derive-controls.mjs
+      - tests/**
       - package.json
       - .gitattributes
       - build*.mjs
@@ -18,7 +22,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +35,22 @@ jobs:
           node build-runtime.mjs --pack "$RUNNER_TEMP/bundle"
           (cd "$RUNNER_TEMP/bundle" && sha256sum -c SHA256SUMS)
           (cd packages/tokens && sha256sum -c SHA256SUMS)
+      - name: Compare controls against pinned examples and Reader
+        run: |
+          set -euo pipefail
+          ds=$(jq -r .designSystem controls.json)
+          reader=$(jq -r .reader controls.json)
+          url="https://raw.githubusercontent.com/yamaguchiyoshito"
+          curl -fsSL --retry 3 "$url/vivia-design-system/$ds/examples/common.css" -o "$RUNNER_TEMP/common.css"
+          node scripts/derive-controls.mjs "$RUNNER_TEMP/common.css" | cmp packages/styles/src/controls.css -
+          app="$url/vivia-reader/$reader/apps/reader/src"
+          curl -fsSL --retry 3 "$app/runtime/world/surface.js" | sed -n '6,13p' | cmp packages/interface/control.js -
+          curl -fsSL --retry 3 "$app/styles/world.css" | sed -n '5,7p;13,16p' | cmp packages/interface/control.css -
+      - name: Test controls in an independent document
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node tests/controls.browser.mjs "$RUNNER_TEMP/bundle/controls-demo.html"
   publish:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -72,7 +92,7 @@ jobs:
           if ! gh release view "v$version" >/dev/null 2>&1; then
             gh release create "v$version" "$bundle"/* \
               --target "$GITHUB_SHA" --title "vivia-ui $version" \
-              --notes "Reader-compatible CSS and native ESM: ambient clock, frame scheduler and fullscreen. Design System v$ds. See manifest.json, runtime.json and SHA256SUMS."
+              --notes "Scoped form styles and accessible Reader buttons, plus the original tokens and runtime. Design System v$ds. See controls.json, manifest.json, runtime.json and SHA256SUMS."
           fi
           gh release download "v$version" -D "$RUNNER_TEMP/check"
           diff -r "$bundle" "$RUNNER_TEMP/check"

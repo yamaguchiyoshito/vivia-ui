@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "name": "vivia-ui",
+  "version": "0.3.0",
+  "reader": "876cce524c90bb0e578a0f8c34dabb8d657f34db",
+  "designSystem": "365191509b722c933cf92eeb88f39dc805ffa4ad",
+  "assets": {
+    "control.js": {
+      "path": "packages/interface/control.js",
+      "bytes": 941,
+      "sha256": "89b97ac5ac99e274791ec745b2d427fa49297fec348ee1b6dfdb3bca0663b4d8"
+    },
+    "control.css": {
+      "path": "packages/interface/control.css",
+      "bytes": 751,
+      "sha256": "51c97b14bf010047ab866b2f7d8567a66c29ec37c783efd22f243df471b52b9e"
+    },
+    "controls.css": {
+      "path": "packages/styles/src/controls.css",
+      "bytes": 1488,
+      "sha256": "712edf172dbab65e0c330eedeb227b5e505608c60f5f592a89a549337e269121"
+    }
+  }
+}

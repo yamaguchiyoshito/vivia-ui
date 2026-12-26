@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "vivia-ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "designSystem": {
     "repository": "yamaguchiyoshito/vivia-design-system",
     "version": "0.26.0",

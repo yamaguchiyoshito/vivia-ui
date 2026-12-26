@@ -1,0 +1,7 @@
+.world-stage button:disabled,.world-dialog button:disabled{opacity:.45;cursor:default}
+.world-stage button,.world-dialog button{font:400 13px/1.4 var(--vv-sans,system-ui);color:#263D30;cursor:pointer}
+.world-stage button:focus-visible,.world-dialog :focus-visible{outline:2px solid #46614C;outline-offset:2px}
+.world-control{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:#F5F5EDd9;border-radius:999px;padding:0 13px;white-space:nowrap}
+.world-control:hover,.world-control:focus-visible{background:#F5F5ED}
+.world-control svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.35;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.world-control.text{font-size:13px}
